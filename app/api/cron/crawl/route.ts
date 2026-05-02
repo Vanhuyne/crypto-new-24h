@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { crawlFeeds } from '@/lib/rss/crawler'
-import { translateArticle } from '@/lib/translate/google'
+import { translateArticleMeta } from '@/lib/translate/google'
 import { notifyEditor } from '@/lib/telegram/notify'
 import { createAdminClient } from '@/lib/supabase/admin'
 
-export const maxDuration = 60
+export const maxDuration = 300
 
 export async function GET(request: NextRequest) {
   if (request.headers.get('x-cron-secret') !== process.env.CRON_SECRET) {
@@ -20,16 +20,16 @@ export async function GET(request: NextRequest) {
       .from('articles').select('id').eq('source_url', item.link).single()
     if (existing) continue
 
-    const translated = await translateArticle(item)
+    const { title_vi, summary_vi, slug } = await translateArticleMeta(item)
 
     const { data: article, error } = await supabase
       .from('articles')
       .insert({
-        title_en: item.title, title_vi: translated.title_vi,
-        content_en: item.content, content_vi: translated.content_vi,
-        summary_vi: translated.summary_vi,
+        title_en: item.title, title_vi,
+        content_en: item.content, content_vi: '',
+        summary_vi,
         source_url: item.link, source_name: item.sourceName,
-        slug: translated.slug, thumbnail: item.thumbnail,
+        slug, thumbnail: item.thumbnail,
         status: 'pending', translated_at: new Date().toISOString(),
       })
       .select().single()

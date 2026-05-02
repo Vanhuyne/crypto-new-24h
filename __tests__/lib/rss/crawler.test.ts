@@ -1,4 +1,6 @@
-import { crawlFeeds } from '@/lib/rss/crawler'
+jest.mock('@/lib/rss/extract', () => ({
+  extractArticleBody: jest.fn().mockResolvedValue('Full extracted body content here.'),
+}))
 
 jest.mock('rss-parser', () =>
   jest.fn().mockImplementation(() => ({
@@ -13,6 +15,8 @@ jest.mock('rss-parser', () =>
   }))
 )
 
+import { crawlFeeds } from '@/lib/rss/crawler'
+
 describe('crawlFeeds', () => {
   it('returns array of RSS items', async () => {
     const items = await crawlFeeds()
@@ -20,13 +24,13 @@ describe('crawlFeeds', () => {
     expect(items.length).toBeGreaterThan(0)
   })
 
-  it('each item has required fields', async () => {
+  it('each item has required fields and uses extracted body', async () => {
     const items = await crawlFeeds()
     for (const item of items) {
       expect(item.title).toBeTruthy()
       expect(item.link).toBeTruthy()
       expect(item.sourceName).toBeTruthy()
-      expect(typeof item.content).toBe('string')
+      expect(item.content).toBe('Full extracted body content here.')
     }
   })
 })

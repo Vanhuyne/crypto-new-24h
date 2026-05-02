@@ -89,9 +89,15 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ slu
           fontSize: 16, lineHeight: 1.8, color: 'var(--text)',
           fontFamily: 'var(--font-ui)',
         }}>
-          {paragraphs.map((p: string, i: number) => (
-            <p key={i} style={{ marginBottom: 18 }}>{p}</p>
-          ))}
+          {paragraphs.length > 0 ? (
+            paragraphs.map((p: string, i: number) => (
+              <p key={i} style={{ marginBottom: 18 }}>{p}</p>
+            ))
+          ) : (
+            <p style={{ color: 'var(--text-muted)', fontStyle: 'italic', marginBottom: 18 }}>
+              Bản dịch tiếng Việt đầy đủ chưa sẵn sàng. Bạn có thể đọc bài gốc tiếng Anh ở đường dẫn bên dưới.
+            </p>
+          )}
         </article>
 
         {/* Source link */}

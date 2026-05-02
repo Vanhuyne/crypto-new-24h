@@ -1,5 +1,6 @@
 import Parser from 'rss-parser'
 import { RSSItem } from '@/lib/types'
+import { extractArticleBody } from './extract'
 
 type FeedItem = Parser.Item & {
   'media:content'?: { $?: { url?: string } }
@@ -15,6 +16,9 @@ const FEEDS = [
   { url: 'https://decrypt.co/feed', name: 'Decrypt' },
 ]
 
+const PER_FEED_LIMIT = 10
+const EXTRACT_CONCURRENCY = 4
+
 function extractThumbnail(item: FeedItem): string | null {
   const url = item['media:content']?.$?.url
   if (url) return url
@@ -26,23 +30,48 @@ function stripHtml(html: string): string {
   return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
+async function mapWithConcurrency<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length)
+  let cursor = 0
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (cursor < items.length) {
+      const i = cursor++
+      out[i] = await fn(items[i])
+    }
+  })
+  await Promise.all(workers)
+  return out
+}
+
 export async function crawlFeeds(): Promise<RSSItem[]> {
-  const results: RSSItem[] = []
-  await Promise.allSettled(
+  const settled = await Promise.allSettled(
     FEEDS.map(async (feed) => {
       const parsed = await parser.parseURL(feed.url)
-      for (const item of parsed.items.slice(0, 10)) {
-        if (!item.title || !item.link) continue
-        results.push({
-          title: item.title,
-          content: stripHtml(item.contentSnippet ?? item.content ?? ''),
-          link: item.link,
-          sourceName: feed.name,
-          thumbnail: extractThumbnail(item),
-          pubDate: item.pubDate ?? new Date().toISOString(),
-        })
-      }
+      const items = parsed.items.slice(0, PER_FEED_LIMIT).filter((it) => it.title && it.link)
+      return { feed, items }
     })
   )
-  return results
+
+  const flat: { item: FeedItem; sourceName: string }[] = []
+  for (const r of settled) {
+    if (r.status === 'fulfilled') {
+      for (const item of r.value.items) flat.push({ item, sourceName: r.value.feed.name })
+    }
+  }
+
+  const enriched = await mapWithConcurrency(flat, EXTRACT_CONCURRENCY, async ({ item, sourceName }): Promise<RSSItem> => {
+    const link = item.link!
+    const fallback = stripHtml(item.content ?? item.contentSnippet ?? '')
+    const extracted = await extractArticleBody(link)
+    return {
+      title: item.title!,
+      content: extracted ?? fallback,
+      link,
+      sourceName,
+      thumbnail: extractThumbnail(item),
+      pubDate: item.pubDate ?? new Date().toISOString(),
+    }
+  })
+
+  return enriched
 }
