@@ -20,9 +20,11 @@ export default async function HomePage() {
   ])
 
   const snapshot = snapshots?.[0] as MarketSnapshot | undefined
-  const featured = articles?.[0] as Article | undefined
-  const sideArticles = (articles?.slice(1, 4) ?? []) as Article[]
-  const newsArticles = (articles?.slice(4) ?? []) as Article[]
+  const all = (articles ?? []) as Article[]
+  const featured = all.find((a) => a.thumbnail) ?? all[0]
+  const rest = featured ? all.filter((a) => a.id !== featured.id) : all
+  const sideArticles = rest.slice(0, 3)
+  const newsArticles = rest.slice(3)
 
   return (
     <main>

@@ -1,5 +1,6 @@
 import { Article } from '@/lib/types'
 import Link from 'next/link'
+import SafeImage from './SafeImage'
 
 const COIN_COLORS: Record<string, { bg: string; text: string; symbol: string }> = {
   CoinDesk:     { bg: 'rgba(247,147,26,.06)', text: 'rgba(247,147,26,.15)', symbol: '₿' },
@@ -25,13 +26,27 @@ export default function NewsCard({ article }: { article: Article }) {
       }}>
         {/* Thumbnail */}
         <div style={{ height: 140, background: `linear-gradient(135deg, var(--surface-2), var(--bg))`, position: 'relative', overflow: 'hidden', flexShrink: 0 }}>
-          <svg viewBox="0 0 300 140" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
-            <rect width="300" height="140" fill={meta.bg.replace('06', '10')} />
-            <circle cx="240" cy="30" r="60" fill={meta.bg} />
-            <text x="50%" y="50%" dominantBaseline="middle" textAnchor="middle" fontFamily="monospace" fontSize="36" fill={meta.text} fontWeight="bold">
-              {meta.symbol}
-            </text>
-          </svg>
+          {(() => {
+            const placeholder = (
+              <svg viewBox="0 0 300 140" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
+                <rect width="300" height="140" fill={meta.bg.replace('06', '10')} />
+                <circle cx="240" cy="30" r="60" fill={meta.bg} />
+                <text x="50%" y="50%" dominantBaseline="middle" textAnchor="middle" fontFamily="monospace" fontSize="36" fill={meta.text} fontWeight="bold">
+                  {meta.symbol}
+                </text>
+              </svg>
+            )
+            return article.thumbnail ? (
+              <SafeImage
+                src={article.thumbnail}
+                alt={article.title_vi}
+                fill
+                sizes="(max-width: 1240px) 33vw, 400px"
+                style={{ objectFit: 'cover' }}
+                fallback={placeholder}
+              />
+            ) : placeholder
+          })()}
         </div>
 
         {/* Body */}
