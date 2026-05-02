@@ -1,0 +1,25 @@
+name: Hourly Cron Jobs
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Crawl RSS and translate
+        run: |
+          curl -f -X GET \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.SITE_URL }}/api/cron/crawl"
+
+  market:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Snapshot market data
+        run: |
+          curl -f -X GET \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.SITE_URL }}/api/cron/market"
