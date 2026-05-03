@@ -18,19 +18,29 @@ jest.mock('rss-parser', () =>
 import { crawlFeeds } from '@/lib/rss/crawler'
 
 describe('crawlFeeds', () => {
-  it('returns array of RSS items', async () => {
-    const items = await crawlFeeds()
-    expect(Array.isArray(items)).toBe(true)
-    expect(items.length).toBeGreaterThan(0)
+  it('returns { items, stats }', async () => {
+    const result = await crawlFeeds()
+    expect(Array.isArray(result.items)).toBe(true)
+    expect(result.items.length).toBeGreaterThan(0)
+    expect(result.stats).toBeDefined()
+    expect(result.stats.feedsAttempted).toBeGreaterThan(0)
+    expect(result.stats.itemsConsidered).toBe(result.items.length)
   })
 
   it('each item has required fields and uses extracted body', async () => {
-    const items = await crawlFeeds()
+    const { items } = await crawlFeeds()
     for (const item of items) {
       expect(item.title).toBeTruthy()
       expect(item.link).toBeTruthy()
       expect(item.sourceName).toBeTruthy()
       expect(item.content).toBe('Full extracted body content here.')
     }
+  })
+
+  it('stats reflects no failures when all feeds parse', async () => {
+    const { stats } = await crawlFeeds()
+    expect(stats.feedsFailed).toBe(0)
+    expect(stats.failedFeeds).toEqual([])
+    expect(stats.extractFailed).toBe(0)
   })
 })
