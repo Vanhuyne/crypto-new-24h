@@ -112,7 +112,7 @@ curl -X GET \
 | 16 | Thêm 4 sources: TheBlock, Bitcoin Magazine, CryptoSlate, BeInCrypto (7 feeds tổng) | ✅ |
 | 17 | `crawlFeeds` → `{ items, stats }`, route log JSON + `notifyCrawlAlert` | ✅ |
 | 18 | Tests: retry (4) + crawler stats (3 cases) — 23/23 pass | ✅ |
-| 19 | Commit | ⏳ pending user confirm |
+| 19 | Commit | ✅ `9530c3a` |
 
 **Triển khai:**
 - `retry(fn, { attempts: 3, baseDelayMs: 500, maxDelayMs: 4000, shouldRetry? })` với exponential + 50–100% jitter
@@ -156,6 +156,39 @@ curl -X GET \
 | **B** | Redesign admin pages (`/admin`, `/admin/articles`, `/admin/articles/[id]`, `/admin/market`) | ~1.5 giờ |
 | **C** | Task 11 — Deploy Vercel + GitHub Actions cron | ~30 phút setup, ~30 phút verify |
 | **D** | Crawler Tier 2 (e + f + g) | ~1.5 giờ |
+
+---
+
+## 🆕 Manual Translation refactor — design DONE, plan + code PENDING (next session)
+
+User đổi plan: **bỏ Google Translate API, admin tự dịch tay trong `/admin/articles/[id]`.**
+
+**Spec:** `docs/superpowers/specs/2026-05-03-manual-translation-design.md` (commit `e1acf95`).
+
+**Đã chốt 6 quyết định trong spec:**
+1. Bỏ sạch `lib/translate/google.ts` (option A trong brainstorm — không giữ làm draft button)
+2. Migration: 4 field VN (`title_vi`, `content_vi`, `summary_vi`, `slug`) + `translated_at` → nullable
+3. Wipe 30 bài hiện có (set NULL các VN field, status='pending')
+4. Slug auto từ `slugify(title_vi)` lúc publish, collision → `-2`/`-3`/...
+5. Publish bắt buộc đủ 3 field VN (title + content + summary)
+6. Xoá luôn `scripts/bulk-publish.ts` (depend vào translateBody, vô dụng sau wipe)
+
+**Next session (theo thứ tự trong spec §"Order of execution"):**
+1. ⏳ Viết implementation plan → `docs/plans/2026-05-XX-manual-translation.md` (skill `superpowers:writing-plans`)
+2. ⏳ Migration `003_manual_translation.sql` (apply local trước, prod sau khi deploy)
+3. ⏳ `lib/types.ts` — VN fields + `translated_at` → `string | null`
+4. ⏳ `lib/utils/uniqueSlug.ts` + test
+5. ⏳ Update `app/api/cron/crawl/route.ts` (bỏ translate call)
+6. ⏳ Redesign `components/ArticleEditor.tsx` (thêm summary_vi field)
+7. ⏳ Cleanup `app/admin/articles/[id]/page.tsx` (bỏ lazy-translate)
+8. ⏳ Update `app/api/admin/articles/[id]/route.ts` (validation + uniqueSlug logic)
+9. ⏳ Xoá `lib/translate/`, `__tests__/lib/translate/`, `scripts/bulk-publish.ts`
+10. ⏳ `.env.example` xoá `GOOGLE_TRANSLATE_API_KEY`
+11. ⏳ Run jest + tsc + smoke test
+
+**Test count target:** 23 (was 23, −4 google +4 uniqueSlug).
+
+---
 
 ---
 
