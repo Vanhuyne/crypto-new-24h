@@ -17,21 +17,25 @@ export default function ArticleEditor({ article }: { article: Article }) {
     setLoading(true)
     setError('')
 
-    const response = await fetch(`/api/admin/articles/${article.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title_vi: titleVi, content_vi: contentVi, summary_vi: summaryVi }),
-    })
+    try {
+      const response = await fetch(`/api/admin/articles/${article.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title_vi: titleVi, content_vi: contentVi, summary_vi: summaryVi }),
+      })
 
-    if (!response.ok) {
-      const body = await response.json().catch(() => null)
-      setError(body?.error ?? 'Không lưu được bản nháp.')
+      if (!response.ok) {
+        const body = await response.json().catch(() => null)
+        setError(body?.error ?? 'Không lưu được bản nháp.')
+        return
+      }
+
+      router.refresh()
+    } catch {
+      setError('Không lưu được bản nháp. Vui lòng kiểm tra kết nối và thử lại.')
+    } finally {
       setLoading(false)
-      return
     }
-
-    router.refresh()
-    setLoading(false)
   }
 
   async function handleAction(status: 'published' | 'rejected') {
@@ -49,21 +53,26 @@ export default function ArticleEditor({ article }: { article: Article }) {
       ? { status, title_vi: titleVi, content_vi: contentVi, summary_vi: summaryVi }
       : { status }
 
-    const response = await fetch(`/api/admin/articles/${article.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    })
+    try {
+      const response = await fetch(`/api/admin/articles/${article.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
 
-    if (!response.ok) {
-      const body = await response.json().catch(() => null)
-      setError(body?.error ?? 'Không cập nhật được bài viết.')
+      if (!response.ok) {
+        const body = await response.json().catch(() => null)
+        setError(body?.error ?? 'Không cập nhật được bài viết.')
+        return
+      }
+
+      router.push('/admin/articles')
+      router.refresh()
+    } catch {
+      setError('Không cập nhật được bài viết. Vui lòng kiểm tra kết nối và thử lại.')
+    } finally {
       setLoading(false)
-      return
     }
-
-    router.push('/admin/articles')
-    router.refresh()
   }
 
   return (
