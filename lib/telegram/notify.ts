@@ -13,7 +13,7 @@ async function sendTelegram(text: string, parseMode: 'Markdown' | undefined = 'M
 }
 
 export async function notifyEditor(article: Article, baseUrl: string): Promise<void> {
-  const text = `📰 Bài mới cần review:\n\n*${article.title_vi}*\n\nNguồn: ${article.source_name}\n\n[Xem và publish](${baseUrl}/admin/articles/${article.id})`
+  const text = `📰 Bài mới cần dịch:\n\n*${article.title_vi}*\n\nNguồn: ${article.source_name}\n\n[Xem và publish](${baseUrl}/admin/articles/${article.id})`
   await sendTelegram(text)
 }
 
