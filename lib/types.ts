@@ -3,16 +3,16 @@ export type ArticleStatus = 'pending' | 'published' | 'rejected'
 export interface Article {
   id: string
   title_en: string
-  title_vi: string
+  title_vi: string | null
   content_en: string
-  content_vi: string
-  summary_vi: string
+  content_vi: string | null
+  summary_vi: string | null
   source_url: string
   source_name: string
-  slug: string
+  slug: string | null
   thumbnail: string | null
   status: ArticleStatus
-  translated_at: string
+  translated_at: string | null
   published_at: string | null
   created_at: string
 }
