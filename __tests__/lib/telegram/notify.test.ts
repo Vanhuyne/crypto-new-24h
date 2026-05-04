@@ -27,6 +27,16 @@ describe('notifyEditor', () => {
     )
   })
 
+  it('falls back to English title when Vietnamese title is missing', async () => {
+    await notifyEditor({ ...mockArticle, title_vi: null }, 'https://mysite.com')
+
+    const [, options] = (fetch as jest.Mock).mock.calls[0]
+    const body = JSON.parse(options.body)
+
+    expect(body.text).toContain('*BTC high*')
+    expect(body.text).not.toContain('*null*')
+  })
+
   it('skips when env vars missing', async () => {
     delete process.env.TELEGRAM_BOT_TOKEN
     delete process.env.TELEGRAM_CHAT_ID
