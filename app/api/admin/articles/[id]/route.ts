@@ -22,39 +22,48 @@ export async function PATCH(
 
   const { id } = await params
   const body = await request.json() as PatchBody
+  const { status } = body
 
-  if (
-    body.status !== undefined &&
-    body.status !== 'published' &&
-    body.status !== 'rejected'
-  ) {
-    return NextResponse.json({ error: 'invalid_status' }, { status: 400 })
-  }
+  if (!status) {
+    const update: Record<string, unknown> = {}
+    for (const field of VN_FIELDS) {
+      if (field in body) update[field] = body[field]
+    }
 
-  if (body.status === 'rejected') {
-    const { error } = await supabase.from('articles').update({ status: body.status }).eq('id', id)
+    const { error } = await supabase.from('articles').update(update).eq('id', id)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json({ success: true })
   }
 
-  if (body.status === 'published') {
-    const { data: current, error: readError } = await supabase
+  if (status === 'rejected') {
+    const { error } = await supabase.from('articles').update({ status }).eq('id', id)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ success: true })
+  }
+
+  if (status === 'published') {
+    const { data: article, error: readError } = await supabase
       .from('articles')
-      .select('title_vi, content_vi, summary_vi')
+      .select('id, title_vi, content_vi, summary_vi')
       .eq('id', id)
       .single()
 
-    if (readError) return NextResponse.json({ error: readError.message }, { status: 500 })
-
-    const merged = {
-      title_vi: body.title_vi ?? current.title_vi,
-      content_vi: body.content_vi ?? current.content_vi,
-      summary_vi: body.summary_vi ?? current.summary_vi,
+    if (readError || !article) {
+      return NextResponse.json(
+        { error: readError?.message ?? 'Not found' },
+        { status: readError ? 500 : 404 }
+      )
     }
 
-    const missingFields = VN_FIELDS.filter((field) => !merged[field]?.trim())
-    if (missingFields.length > 0) {
-      return NextResponse.json({ error: 'missing_fields', fields: missingFields }, { status: 400 })
+    const merged = {
+      title_vi: body.title_vi ?? article.title_vi ?? '',
+      content_vi: body.content_vi ?? article.content_vi ?? '',
+      summary_vi: body.summary_vi ?? article.summary_vi ?? '',
+    }
+
+    const missing = VN_FIELDS.filter((field) => !merged[field].trim())
+    if (missing.length) {
+      return NextResponse.json({ error: 'missing_fields', fields: missing }, { status: 400 })
     }
 
     const baseSlug = slugify(merged.title_vi)
@@ -80,7 +89,7 @@ export async function PATCH(
       .update({
         ...merged,
         slug,
-        status: body.status,
+        status,
         translated_at: now,
         published_at: now,
       })
@@ -90,13 +99,5 @@ export async function PATCH(
     return NextResponse.json({ success: true })
   }
 
-  const update: Partial<Record<(typeof VN_FIELDS)[number], string>> = {}
-  for (const field of VN_FIELDS) {
-    if (field in body) update[field] = body[field]
-  }
-  if (Object.keys(update).length === 0) return NextResponse.json({ success: true })
-
-  const { error } = await supabase.from('articles').update(update).eq('id', id)
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json({ success: true })
+  return NextResponse.json({ error: 'invalid_status' }, { status: 400 })
 }

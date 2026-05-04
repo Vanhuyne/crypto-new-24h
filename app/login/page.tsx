@@ -16,7 +16,7 @@ export default function LoginPage() {
     setError(null)
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: `${window.location.origin}/admin` },
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/admin/articles` },
     })
     setLoading(false)
     if (error) setError(error.message)

@@ -10,15 +10,13 @@ const COIN_COLORS: Record<string, { bg: string; text: string; symbol: string }> 
 
 export default function NewsCard({ article }: { article: Article }) {
   const meta = COIN_COLORS[article.source_name] ?? { bg: 'rgba(0,229,179,.04)', text: 'rgba(0,229,179,.12)', symbol: '◈' }
-
-  const timeAgo = (date: string) => {
-    const diff = Date.now() - new Date(date).getTime()
-    const h = Math.floor(diff / 3600000)
-    return h < 1 ? 'Vừa đăng' : `${h} giờ trước`
-  }
+  const href = `/tin-tuc/${article.slug ?? ''}`
+  const title = article.title_vi ?? 'Bai viet'
+  const publishedAt = article.published_at ?? article.created_at
+  const publishedLabel = new Date(publishedAt).toLocaleString('vi-VN')
 
   return (
-    <Link href={`/tin-tuc/${article.slug}`} style={{ textDecoration: 'none' }}>
+    <Link href={href} style={{ textDecoration: 'none' }}>
       <div style={{
         background: 'var(--surface)', border: '1px solid var(--border)',
         borderRadius: 12, overflow: 'hidden', cursor: 'pointer',
@@ -39,7 +37,7 @@ export default function NewsCard({ article }: { article: Article }) {
             return article.thumbnail ? (
               <SafeImage
                 src={article.thumbnail}
-                alt={article.title_vi}
+                alt={title}
                 fill
                 sizes="(max-width: 1240px) 33vw, 400px"
                 style={{ objectFit: 'cover' }}
@@ -55,11 +53,11 @@ export default function NewsCard({ article }: { article: Article }) {
             {article.source_name}
           </div>
           <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 17, fontWeight: 500, lineHeight: 1.35, color: 'var(--text)', letterSpacing: '-.01em', marginBottom: 10, flex: 1, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-            {article.title_vi}
+            {title}
           </h3>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-muted)', letterSpacing: '.06em' }}>
-              {timeAgo(article.published_at!)}
+              {publishedLabel}
             </span>
             <span style={{ background: 'var(--tag-bg)', border: '1px solid rgba(0,229,179,.15)', color: 'var(--accent)', fontFamily: 'var(--font-mono)', fontSize: 9, letterSpacing: '.1em', textTransform: 'uppercase', padding: '3px 8px', borderRadius: 4 }}>
               Crypto

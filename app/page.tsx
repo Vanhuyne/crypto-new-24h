@@ -5,6 +5,7 @@ import StatCard from '@/components/StatCard'
 import FeaturedCard from '@/components/FeaturedCard'
 import SideCard from '@/components/SideCard'
 import NewsCard from '@/components/NewsCard'
+import Link from 'next/link'
 
 export const revalidate = 300
 
@@ -92,9 +93,9 @@ export default async function HomePage() {
               ))}
             </div>
             <div style={{ textAlign: 'center', marginTop: 40 }}>
-              <a href="/tin-tuc" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--accent)', textDecoration: 'none', border: '1px solid var(--border)', padding: '10px 24px', borderRadius: 8 }}>
+              <Link href="/tin-tuc" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--accent)', textDecoration: 'none', border: '1px solid var(--border)', padding: '10px 24px', borderRadius: 8 }}>
                 Xem tất cả tin tức →
-              </a>
+              </Link>
             </div>
           </section>
         )}

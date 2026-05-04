@@ -42,19 +42,13 @@
    - `supabase/migrations/002_market_snapshots.sql`
 3. Copy **Project URL** + **anon key** + **service_role key**
 
-### Bước 2: Google Cloud setup
-1. Vào https://console.cloud.google.com → tạo project
-2. Bật **Cloud Translation API**
-3. Tạo **API Key** → copy
-
-### Bước 3: Điền `.env.local`
+### Bước 2: Điền `.env.local`
 ```bash
 cp .env.example .env.local
 # Điền các giá trị:
 # NEXT_PUBLIC_SUPABASE_URL=
 # NEXT_PUBLIC_SUPABASE_ANON_KEY=
 # SUPABASE_SERVICE_ROLE_KEY=
-# GOOGLE_TRANSLATE_API_KEY=
 # TELEGRAM_BOT_TOKEN=      (optional)
 # TELEGRAM_CHAT_ID=        (optional)
 # CRON_SECRET=             (tự đặt, ví dụ: openssl rand -hex 32)
@@ -62,7 +56,7 @@ cp .env.example .env.local
 # ADMIN_EMAILS=            (email whitelist vào /admin)
 ```
 
-### Bước 4: Test local
+### Bước 3: Test local
 ```bash
 cd /Users/vanhuy/cryptovn
 npm run dev
@@ -74,7 +68,7 @@ npm run dev
 # http://localhost:3000/admin → redirect về /login
 ```
 
-### Bước 5: Push GitHub + Deploy Vercel
+### Bước 4: Push GitHub + Deploy Vercel
 ```bash
 git remote add origin https://github.com/YOUR_USERNAME/cryptovn.git
 git push -u origin master
@@ -83,12 +77,12 @@ git push -u origin master
 - Thêm tất cả env vars từ `.env.local` vào Vercel Dashboard → Settings → Environment Variables
 - Set `NEXT_PUBLIC_SITE_URL` = URL Vercel production
 
-### Bước 6: GitHub Actions secrets
+### Bước 5: GitHub Actions secrets
 Vào GitHub repo → Settings → Secrets → Actions, thêm:
 - `CRON_SECRET` — giống giá trị trong `.env.local`
 - `SITE_URL` — URL Vercel production (ví dụ `https://cryptovn.vercel.app`)
 
-### Bước 7: Test sau deploy
+### Bước 6: Test sau deploy
 ```bash
 # Test crawl
 curl -X GET \
@@ -159,34 +153,13 @@ curl -X GET \
 
 ---
 
-## 🆕 Manual Translation refactor — design DONE, plan + code PENDING (next session)
+## Manual Translation Refactor — DONE
 
-User đổi plan: **bỏ Google Translate API, admin tự dịch tay trong `/admin/articles/[id]`.**
-
-**Spec:** `docs/superpowers/specs/2026-05-03-manual-translation-design.md` (commit `e1acf95`).
-
-**Đã chốt 6 quyết định trong spec:**
-1. Bỏ sạch `lib/translate/google.ts` (option A trong brainstorm — không giữ làm draft button)
-2. Migration: 4 field VN (`title_vi`, `content_vi`, `summary_vi`, `slug`) + `translated_at` → nullable
-3. Wipe 30 bài hiện có (set NULL các VN field, status='pending')
-4. Slug auto từ `slugify(title_vi)` lúc publish, collision → `-2`/`-3`/...
-5. Publish bắt buộc đủ 3 field VN (title + content + summary)
-6. Xoá luôn `scripts/bulk-publish.ts` (depend vào translateBody, vô dụng sau wipe)
-
-**Next session (theo thứ tự trong spec §"Order of execution"):**
-1. ⏳ Viết implementation plan → `docs/plans/2026-05-XX-manual-translation.md` (skill `superpowers:writing-plans`)
-2. ⏳ Migration `003_manual_translation.sql` (apply local trước, prod sau khi deploy)
-3. ⏳ `lib/types.ts` — VN fields + `translated_at` → `string | null`
-4. ⏳ `lib/utils/uniqueSlug.ts` + test
-5. ⏳ Update `app/api/cron/crawl/route.ts` (bỏ translate call)
-6. ⏳ Redesign `components/ArticleEditor.tsx` (thêm summary_vi field)
-7. ⏳ Cleanup `app/admin/articles/[id]/page.tsx` (bỏ lazy-translate)
-8. ⏳ Update `app/api/admin/articles/[id]/route.ts` (validation + uniqueSlug logic)
-9. ⏳ Xoá `lib/translate/`, `__tests__/lib/translate/`, `scripts/bulk-publish.ts`
-10. ⏳ `.env.example` xoá `GOOGLE_TRANSLATE_API_KEY`
-11. ⏳ Run jest + tsc + smoke test
-
-**Test count target:** 23 (was 23, −4 google +4 uniqueSlug).
+- Google Translate API removed from crawl/admin flow.
+- Crawler now creates English-only pending articles.
+- Admin manually fills `title_vi`, `content_vi`, and `summary_vi`.
+- Publish validates required VN fields, generates unique slug, and sets `translated_at`.
+- Existing VN fields are wiped by `supabase/migrations/003_manual_translation.sql`.
 
 ---
 
@@ -227,7 +200,6 @@ User đổi plan: **bỏ Google Translate API, admin tự dịch tay trong `/adm
 - **`@/*` alias** trỏ về `./*` (không phải `./src/*`) — đã fix trong `tsconfig.json`
 - **Jest** cần `ts-node` — đã install (`npm install --save-dev ts-node`)
 - **Telegram notify** — optional, bỏ qua nếu không set `TELEGRAM_BOT_TOKEN`
-- **Google Translate quota** — ~1,200–1,400 bài/tháng trong free tier (500k ký tự)
 - **Supabase** — dùng free tier (500MB ≈ 50k–100k bài)
 - **Database** — giữ Supabase (không dùng DynamoDB), đã confirm trong session này
 

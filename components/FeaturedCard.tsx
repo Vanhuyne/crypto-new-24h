@@ -3,14 +3,14 @@ import Link from 'next/link'
 import SafeImage from './SafeImage'
 
 export default function FeaturedCard({ article }: { article: Article }) {
-  const timeAgo = (date: string) => {
-    const diff = Date.now() - new Date(date).getTime()
-    const h = Math.floor(diff / 3600000)
-    return h < 1 ? 'Vừa đăng' : `${h} giờ trước`
-  }
+  const href = `/tin-tuc/${article.slug ?? ''}`
+  const title = article.title_vi ?? 'Bai viet'
+  const summary = article.summary_vi ?? ''
+  const publishedAt = article.published_at ?? article.created_at
+  const publishedLabel = new Date(publishedAt).toLocaleString('vi-VN')
 
   return (
-    <Link href={`/tin-tuc/${article.slug}`} style={{ textDecoration: 'none' }}>
+    <Link href={href} style={{ textDecoration: 'none' }}>
       <div style={{
         background: 'var(--surface)', border: '1px solid var(--border)',
         borderRadius: 16, overflow: 'hidden', cursor: 'pointer',
@@ -35,7 +35,7 @@ export default function FeaturedCard({ article }: { article: Article }) {
             return article.thumbnail ? (
               <SafeImage
                 src={article.thumbnail}
-                alt={article.title_vi}
+                alt={title}
                 fill
                 sizes="(max-width: 1240px) 60vw, 760px"
                 priority
@@ -69,13 +69,13 @@ export default function FeaturedCard({ article }: { article: Article }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '.1em', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 16 }}>
             <span style={{ color: 'var(--accent)' }}>{article.source_name}</span>
             <span>·</span>
-            <span>{timeAgo(article.published_at!)}</span>
+            <span>{publishedLabel}</span>
           </div>
           <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 600, lineHeight: 1.25, color: 'var(--text)', letterSpacing: '-.02em', marginBottom: 14, flex: 1 }}>
-            {article.title_vi}
+            {title}
           </h2>
           <p style={{ fontSize: 14, color: 'var(--text-mid)', lineHeight: 1.7, marginBottom: 24 }}>
-            {article.summary_vi}
+            {summary}
           </p>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--accent)' }}>
             Đọc bài đầy đủ <span>→</span>
